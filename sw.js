@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulse-ppg-v3';
+const CACHE_NAME = 'pulse-ppg-v4';
 const ASSETS = [
   './',
   './index.html',

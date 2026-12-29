@@ -41,6 +41,16 @@
         <span id="statusText">Готово до виміру</span>
       </div>
 
+      <!-- Alert Banner (hidden by default) -->
+      <div class="alert-banner" id="alertBanner" hidden>
+        <span class="alert-icon" id="alertIcon">!</span>
+        <div class="alert-body">
+          <div class="alert-title" id="alertTitle"></div>
+          <div class="alert-text" id="alertText"></div>
+        </div>
+        <button class="alert-close" id="alertClose" aria-label="Закрити">✕</button>
+      </div>
+
       <!-- Primary BPM Ring -->
       <section class="hero">
         <div class="ring-wrap">
@@ -52,6 +62,7 @@
             <div class="bpm-row">
               <span class="bpm-value" id="bpmValue">--</span>
               <span class="bpm-unit">BPM</span>
+              <button class="info-btn" data-info="bpm" aria-label="Що таке BPM">i</button>
             </div>
             <div class="timer-label" id="timerLabel">Прикладіть палець до камери</div>
           </div>
@@ -82,7 +93,10 @@
       <section class="metrics-grid" aria-label="Показники">
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">HRV (RMSSD)</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">HRV (RMSSD)</span>
+              <button class="info-btn" data-info="hrv" aria-label="Про HRV">i</button>
+            </div>
             <span class="metric-tag" id="hrvTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -94,7 +108,10 @@
 
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">Стрес</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">Стрес</span>
+              <button class="info-btn" data-info="stress" aria-label="Про стрес">i</button>
+            </div>
             <span class="metric-tag" id="stressTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -106,7 +123,10 @@
 
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">Дихання</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">Дихання</span>
+              <button class="info-btn" data-info="resp" aria-label="Про дихання">i</button>
+            </div>
             <span class="metric-tag" id="respTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -118,7 +138,10 @@
 
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">Перфузія (PI)</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">Перфузія (PI)</span>
+              <button class="info-btn" data-info="pi" aria-label="Про перфузію">i</button>
+            </div>
             <span class="metric-tag" id="piTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -130,7 +153,10 @@
 
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">Регулярність</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">Регулярність</span>
+              <button class="info-btn" data-info="reg" aria-label="Про регулярність">i</button>
+            </div>
             <span class="metric-tag" id="regTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -142,7 +168,10 @@
 
         <article class="metric-card">
           <div class="metric-top">
-            <span class="metric-label">Серд. інтервал</span>
+            <div class="metric-label-wrap">
+              <span class="metric-label">Серд. інтервал</span>
+              <button class="info-btn" data-info="rr" aria-label="Про інтервал RR">i</button>
+            </div>
             <span class="metric-tag" id="rrTag">—</span>
           </div>
           <div class="metric-val-row">
@@ -173,6 +202,18 @@
       <div class="empty-state">Поки немає збережених вимірів.</div>
     </div>
   </aside>
+
+  <!-- Mini Info Popover -->
+  <div class="info-backdrop" id="infoBackdrop" hidden>
+    <div class="info-popup" id="infoPopup" role="dialog" aria-modal="true">
+      <div class="info-popup-header">
+        <span class="info-popup-title" id="infoTitle"></span>
+        <button class="info-popup-close" id="infoCloseBtn" aria-label="Закрити">✕</button>
+      </div>
+      <p class="info-popup-desc" id="infoDesc"></p>
+      <div class="info-popup-norm" id="infoNorm"></div>
+    </div>
+  </div>
 
   <script src="ppg.js"></script>
   <script src="app.js"></script>

@@ -38,6 +38,55 @@
   const rrValue = document.getElementById('rrValue');
   const beatsSub = document.getElementById('beatsSub');
 
+  // Alert banner & mini info popup
+  const alertBanner = document.getElementById('alertBanner');
+  const alertTitle = document.getElementById('alertTitle');
+  const alertText = document.getElementById('alertText');
+  const alertClose = document.getElementById('alertClose');
+  const infoBackdrop = document.getElementById('infoBackdrop');
+  const infoTitle = document.getElementById('infoTitle');
+  const infoDesc = document.getElementById('infoDesc');
+  const infoNorm = document.getElementById('infoNorm');
+  const infoCloseBtn = document.getElementById('infoCloseBtn');
+
+  const METRIC_INFO = {
+    bpm: {
+      title: 'Пульс (BPM)',
+      desc: 'Кількість скорочень серця за хвилину. Показує поточне навантаження на серцево-судинну систему.',
+      norm: 'Норма у спокої для дорослого: 60–100 BPM (у тренованих людей може бути 50–60).',
+    },
+    hrv: {
+      title: 'HRV — RMSSD та SDNN',
+      desc: 'Варіабельність серцевого ритму — мілісекундні коливання між сусідніми ударами. Вищий показник зазвичай означає краще відновлення нервової системи.',
+      norm: 'Орієнтир у спокої: RMSSD 25–90 мс. Для точності краще вимір 30–60 с.',
+    },
+    stress: {
+      title: 'Індекс стресу (0–100)',
+      desc: 'Розрахункова оцінка напруження нервової системи на основі HRV. Зростає при втомі, недосипанні, кофеїні чи емоційному стресі.',
+      norm: '0–35: спокій · 36–65: помірне навантаження · 66+: підвищений стрес.',
+    },
+    resp: {
+      title: 'Частота дихання',
+      desc: 'Орієнтовна кількість вдихів за хвилину, визначена за повільними коливаннями пульсової хвилі.',
+      norm: 'Норма у спокої: 12–20 вдихів/хв. Для розрахунку потрібно щонайменше 20 секунд.',
+    },
+    pi: {
+      title: 'Перфузія (PI, %)',
+      desc: 'Відносна сила пульсового кровотоку в капілярах пальця. Також підказує, чи правильно притиснутий палець.',
+      norm: 'Добре: від 1.0%. Якщо < 0.4% — холодні руки або палець притиснутий занадто сильно.',
+    },
+    reg: {
+      title: 'Регулярність ритму',
+      desc: 'Відсоток ударів, інтервали між якими стабільно близькі до середнього. Реагує на рухи пальця або перебої ритму.',
+      norm: 'Стабільний ритм у спокої: ≥ 85%. Якщо нижче — повторіть вимір нерухомо.',
+    },
+    rr: {
+      title: 'Серцевий інтервал (RR)',
+      desc: 'Середній час у мілісекундах між двома сусідніми ударами серця (60 000 / BPM).',
+      norm: 'При пульсі 60–100 BPM інтервал становить 600–1000 мс.',
+    },
+  };
+
   // History drawer
   const historyBtn = document.getElementById('historyBtn');
   const closeDrawerBtn = document.getElementById('closeDrawerBtn');
@@ -133,7 +182,83 @@
     rrValue.textContent = '--';
     beatsSub.textContent = 'Ударів: 0';
     signalMeta.textContent = 'Якість: —';
+    hideAlert();
     setProgress(0);
+  }
+
+  function showAlert(title, text, level = 'warn') {
+    alertTitle.textContent = title;
+    alertText.textContent = text;
+    alertBanner.className = 'alert-banner' + (level === 'bad' ? ' bad' : '');
+    alertBanner.hidden = false;
+  }
+
+  function hideAlert() {
+    alertBanner.hidden = true;
+  }
+
+  function evaluateAlerts(m, isFinal) {
+    if (!m.fingerDetected && !isFinal) return;
+    // Don't spam alerts on noisy low-quality live frames
+    if (!isFinal && m.sqi < 45) return;
+
+    if (m.bpm !== null && m.bpm >= 120) {
+      showAlert(
+        'Дуже високий пульс',
+        `Зафіксовано ${m.bpm} BPM. Якщо ви не після тренування і відчуваєте слабкість чи дискомфорт — відпочиньте або зверніться до лікаря.`,
+        'bad'
+      );
+      return;
+    }
+    if (m.bpm !== null && m.bpm <= 45) {
+      showAlert(
+        'Дуже низький пульс',
+        `Зафіксовано ${m.bpm} BPM. Якщо є запаморочення чи слабкість — варто проконсультуватися з лікарем.`,
+        'bad'
+      );
+      return;
+    }
+    if (m.bpm !== null && m.bpm > 100) {
+      showAlert(
+        'Підвищений пульс у спокої',
+        `${m.bpm} BPM (норма у спокої 60–100). Присядьте, подихайте спокійно та переміряйте через кілька хвилин.`,
+        'warn'
+      );
+      return;
+    }
+    if (m.bpm !== null && m.bpm < 50) {
+      showAlert(
+        'Знижений пульс',
+        `${m.bpm} BPM. Для тренованих людей це може бути нормою, але за поганого самопочуття зверніть увагу.`,
+        'warn'
+      );
+      return;
+    }
+    if (isFinal && m.regularity !== null && m.regularity < 70 && m.sqi >= 50) {
+      showAlert(
+        'Нерівномірний ритм',
+        `Регулярність ${m.regularity}%. Повторіть вимір 30–60 с максимально нерухомо; якщо повторюється — порадьтесь із лікарем.`,
+        'warn'
+      );
+      return;
+    }
+    if (isFinal && m.stress !== null && m.stress >= 78) {
+      showAlert(
+        'Високе напруження / втома',
+        `Індекс стресу ${m.stress}/100 (низький HRV). Спробуйте 1–2 хвилини повільного глибокого дихання.`,
+        'warn'
+      );
+      return;
+    }
+    if (isFinal && m.pi !== null && m.pi < 0.3) {
+      showAlert(
+        'Слабкий сигнал кровотоку',
+        `Перфузія ${m.pi.toFixed(1)}%. Можливо, палець притиснутий занадто сильно або руки холодні — повторіть вимір.`,
+        'warn'
+      );
+      return;
+    }
+    hideAlert();
   }
 
   async function setTorch(enable) {
@@ -353,6 +478,8 @@
       rrValue.textContent = m.meanRR;
     }
     beatsSub.textContent = `Ударів: ${m.beatsCount}`;
+
+    evaluateAlerts(m, isFinal);
   }
 
   function drawWaveform(buffer, active) {
@@ -474,6 +601,30 @@
   clearHistoryBtn.addEventListener('click', () => {
     localStorage.removeItem(STORAGE_KEY);
     renderHistory();
+  });
+
+  // Alert close
+  alertClose.addEventListener('click', hideAlert);
+
+  // Mini info popover
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.info-btn');
+    if (!btn) return;
+    const item = METRIC_INFO[btn.dataset.info];
+    if (!item) return;
+    infoTitle.textContent = item.title;
+    infoDesc.textContent = item.desc;
+    infoNorm.textContent = item.norm;
+    infoBackdrop.hidden = false;
+  });
+
+  function closeInfoPopup() {
+    infoBackdrop.hidden = true;
+  }
+
+  infoCloseBtn.addEventListener('click', closeInfoPopup);
+  infoBackdrop.addEventListener('click', (e) => {
+    if (e.target === infoBackdrop) closeInfoPopup();
   });
 
   // Initial empty waveform
