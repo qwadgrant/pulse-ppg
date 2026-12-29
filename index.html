@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PulsePPG" />
+  <title>PulsePPG — Вимір пульсу та показників</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="liveDot"></span>
+        <span class="brand-name">PulsePPG</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="torchBtn" title="Ліхтарик" aria-label="Ліхтарик" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="historyBtn" title="Історія вимірів" aria-label="Історія">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15.5 14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Status pill -->
+      <div class="status-pill" id="statusPill">
+        <span class="status-indicator" id="statusIndicator"></span>
+        <span id="statusText">Готово до виміру</span>
+      </div>
+
+      <!-- Primary BPM Ring -->
+      <section class="hero">
+        <div class="ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 220 220">
+            <circle class="ring-track" cx="110" cy="110" r="98" />
+            <circle class="ring-fill" id="progressRing" cx="110" cy="110" r="98" />
+          </svg>
+          <div class="hero-center">
+            <div class="bpm-row">
+              <span class="bpm-value" id="bpmValue">--</span>
+              <span class="bpm-unit">BPM</span>
+            </div>
+            <div class="timer-label" id="timerLabel">Прикладіть палець до камери</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live PPG Waveform -->
+      <section class="wave-card">
+        <div class="wave-header">
+          <span class="wave-title">PPG Хвиля</span>
+          <span class="wave-meta" id="signalMeta">Якість: —</span>
+        </div>
+        <canvas id="waveCanvas" width="600" height="110"></canvas>
+      </section>
+
+      <!-- Controls -->
+      <section class="controls">
+        <div class="duration-switch" id="durationSwitch" role="group" aria-label="Тривалість виміру">
+          <button class="seg-btn" data-sec="5">5 с</button>
+          <button class="seg-btn active" data-sec="15">15 с</button>
+          <button class="seg-btn" data-sec="30">30 с</button>
+          <button class="seg-btn" data-sec="60">60 с</button>
+        </div>
+        <button class="primary-btn" id="startBtn">Почати вимір</button>
+      </section>
+
+      <!-- Metrics Grid -->
+      <section class="metrics-grid" aria-label="Показники">
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">HRV (RMSSD)</span>
+            <span class="metric-tag" id="hrvTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="hrvValue">--</span>
+            <span class="metric-unit">мс</span>
+          </div>
+          <div class="metric-sub" id="sdnnSub">SDNN: — мс</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Стрес</span>
+            <span class="metric-tag" id="stressTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="stressValue">--</span>
+            <span class="metric-unit">/ 100</span>
+          </div>
+          <div class="metric-sub" id="stressSub">Оцінка за HRV</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Дихання</span>
+            <span class="metric-tag" id="respTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="respValue">--</span>
+            <span class="metric-unit">вд/хв</span>
+          </div>
+          <div class="metric-sub" id="respSub">Потрібно ≥20 с</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Перфузія (PI)</span>
+            <span class="metric-tag" id="piTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="piValue">--</span>
+            <span class="metric-unit">%</span>
+          </div>
+          <div class="metric-sub" id="piSub">Сила кровотоку</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Регулярність</span>
+            <span class="metric-tag" id="regTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="regValue">--</span>
+            <span class="metric-unit">%</span>
+          </div>
+          <div class="metric-sub" id="regSub">Стабільність інтервалів</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Серд. інтервал</span>
+            <span class="metric-tag" id="rrTag">—</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-val" id="rrValue">--</span>
+            <span class="metric-unit">мс</span>
+          </div>
+          <div class="metric-sub" id="beatsSub">Ударів: 0</div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden video & offscreen processing canvas -->
+  <video id="video" playsinline muted hidden></video>
+  <canvas id="sampleCanvas" width="48" height="48" hidden></canvas>
+
+  <!-- History Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="historyDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <h2>Історія вимірів</h2>
+      <div class="drawer-actions">
+        <button class="text-btn danger" id="clearHistoryBtn">Очистити</button>
+        <button class="icon-btn" id="closeDrawerBtn" aria-label="Закрити">✕</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="empty-state">Поки немає збережених вимірів.</div>
+    </div>
+  </aside>
+
+  <script src="ppg.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
